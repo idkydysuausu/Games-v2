@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Night Arcade — Games-v2</title>
+<style>
+  :root{
+    --bg:#06080f;
+    --card:#0f1119;
+    --muted:#8892a6;
+    --accent:#7ef3c1;
+    --glass: rgba(255,255,255,0.03);
+  }
+  html,body{height:100%;margin:0;}
+  body{
+    background: radial-gradient(1200px 500px at 10% 10%, rgba(126,243,193,0.03), transparent),
+                linear-gradient(180deg,#04050a 0%, var(--bg) 100%);
+    color:#eaf6f0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    -webkit-font-smoothing:antialiased;
+    text-align:center;
+    padding:24px;
+    box-sizing:border-box;
+  }
+
+  header{
+    max-width:1100px;margin:0 auto 18px;
+    display:flex;align-items:center;gap:18px;justify-content:space-between;
+  }
+  h1{letter-spacing:2px;margin:0;font-size:20px}
+  .subtitle{color:var(--muted);font-size:13px}
+
+  .wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:420px 1fr;gap:20px;align-items:start;}
+  .left{
+    background:var(--glass);
+    border:1px solid rgba(255,255,255,0.03);
+    padding:14px;border-radius:12px;
+    backdrop-filter: blur(6px);
+  }
+
+  .games{
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;
+    margin-top:12px;
+  }
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+    padding:12px 14px; width:160px; border-radius:10px; cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+    text-align:left;
+  }
+  .card:hover{ transform:translateY(-6px); box-shadow:0 8px 30px rgba(0,0,0,0.6); }
+  .card h3{margin:0;font-size:14px}
+  .card p{margin:6px 0 0;color:var(--muted);font-size:12px}
+
+  .controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  button{background:#0b1220;border:1px solid rgba(255,255,255,0.03);color:var(--accent);
+    padding:8px 10px;border-radius:8px;cursor:pointer;font-weight:600}
+  button.ghost{background:transparent;color:var(--muted);border:1px dashed rgba(255,255,255,0.03)}
+
+  .right{
+    display:flex;flex-direction:column;gap:10px;
+  }
+  #gameFrame{
+    width:100%;height:360px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);overflow:hidden;background:#000;
+  }
+
+  footer{max-width:1100px;margin:18px auto 0;color:var(--muted);font-size:13px}
+
+  /* small screens */
+  @media (max-width:880px){
+    .wrap{grid-template-columns:1fr; padding-top:8px;}
+    header{flex-direction:column;align-items:flex-start;gap:8px}
+    #gameFrame{height:260px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>NIGHT ARCADE</h1>
+    <div class="subtitle">A tiny, portable games site — click a card to play</div>
+  </div>
+  <div style="text-align:right">
+    <div style="color:var(--muted);font-size:13px">Games: 5 • Built-in, no external assets</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="left">
+    <strong style="display:block">Choose a game</strong>
+    <div class="games" id="gameList">
+      <!-- cards populated by JS -->
+    </div>
+
+    <div class="controls">
+      <button id="backBtn" class="ghost">Home</button>
+      <button id="fullscreenBtn">Fullscreen</button>
+      <button id="aboutBtn" class="ghost">About</button>
+    </div>
+
+    <p style="color:var(--muted);font-size:13px;margin-top:10px">
+      Tip: click the frame to focus keyboard input. Arrow keys, A/D, and Space are used in some games.
+    </p>
+  </div>
+
+  <div class="right">
+    <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin" allow="fullscreen" allowfullscreen></iframe>
+    <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
+      <div style="color:var(--muted);font-size:13px">Status: <span id="status">Ready</span></div>
+      <div style="color:var(--muted);font-size:13px">Click a tile to load a game into the frame</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Built with plain HTML/CSS/JS • Add more games by editing index.html or adding external pages.
+</footer>
+
+<script>
+/*
+  Single-file arcade that injects small self-contained games into an iframe using srcdoc.
+  To add a game: add an object to the `games` array with id, title, desc and html: gameX()
+*/
+
+const games = [
+  {
+    id: 'fnaf',
+    title: 'FNAF Night',
+    desc: 'A creepy corridor — keep doors closed (A / D).',
+    html: gameFnaf()
+  },
+  {
+    id: 'cams',
+    title: 'Cameras',
+    desc: 'Watch camera feeds for anomalies.',
+    html: gameCams()
+  },
+  {
+    id: 'react',
+    title: 'Jumpscare Test',
+    desc: 'Countdown and a jumpscare (Space to skip).',
+    html: gameJumpscare()
+  },
+  {
+    id: 'snake',
+    title: 'Snake',
+    desc: 'Classic snake — arrow keys.',
+    html: gameSnake()
+  },
+  {
+    id: 'racer',
+    title: 'Racer',
+    desc: 'Dodge cones — left/right to move.',
+    html: gameRacer()
+  }
+];
+
+const gameList = document.getElementById('gameList');
+const frame = document.getElementById('gameFrame');
+const statusEl = document.getElementById('status');
+
+games.forEach(g=>{
+  const d = document.createElement('div');
+  d.className='card';
+  d.innerHTML = `<h3>${escapeHtml(g.title)}</h3><p>${escapeHtml(g.desc)}</p>`;
+  d.onclick = ()=>loadGame(g);
+  gameList.appendChild(d);
+});
+
+document.getElementById('backBtn').onclick = () => loadHome();
+document.getElementById('aboutBtn').onclick = () => alert('Night Arcade — tiny demo site. Edit index.html to add games.');
+document.getElementById('fullscreenBtn').onclick = () => {
+  if(frame.requestFullscreen) frame.requestFullscreen();
+};
+
+function loadHome(){
+  frame.srcdoc = homeHtml();
+  statusEl.textContent = 'Home';
+}
+function loadGame(g){
+  frame.srcdoc = g.html;
+  statusEl.textContent = g.title;
+  // focus the iframe for keyboard input
+  setTimeout(()=>{ try{ frame.contentWindow && frame.contentWindow.focus(); }catch(e){} },200);
+}
+
+loadHome();
+
+function escapeHtml(s){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+function homeHtml(){
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{background:#05060a;color:#bfeee0;font-family:Arial;text-align:center;padding:28px;}
+    h2{margin:0 0 8px}
+    p{color:#9fb3a6}
+    small{color:#6e7b73}
+  </style></head><body>
+    <h2>Welcome to Night Arcade</h2>
+    <p>Pick a game from the left. Click the frame and use your keyboard when a game needs it.</p>
+    <small>All games run in the iframe sandbox.</small>
+  </body></html>`;
+}
+
+/* -----------------------
+   Game: FNAF-ish Minimal
+   Controls: A toggle left door, D toggle right door
+   ----------------------- */
+function gameFnaf(){
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{margin:0;height:100vh;background:linear-gradient(180deg,#02040a,#090a10);color:#cfeee0;font-family:sans-serif;display:flex;align-items:center;justify-content:center}
+    .stage{width:760px;height:380px;background:#05060b;border-radius:8px;position:relative;overflow:hidden;border:2px solid rgba(255,255,255,0.02)}
+    .door{position:absolute;bottom:30px;width:140px;height:220px;background:linear-gradient(#05060b,#0c0f14);border-radius:6px;border:2px solid rgba(255,255,255,0.02);transition:transform .14s}
+    .door.left{left:18px}
+    .door.right{right:18px}
+    .door.closed{transform:translateX(-8px)}
+    .door.right.closed{transform:translateX(8px)}
+    .corridor{position:absolute;left:180px;right:180px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .anim{width:180px;height:180px;background:#0e1116;border-radius:6px;opacity:0;transition:opacity .5s, transform .5s}
+    .anim.show{opacity:1;transform:translateY(-8px)}
+    .hud{position:absolute;left:20px;top:18px;color:#9fb4a3;font-size:14px}
+    .hud .power{position:absolute;right:20px;top:18px;color:#9fb4a3;font-size:14px}
+    .msg{position:absolute;top:10px;left:50%;transform:translateX(-50%);color:#bfeee0;font-weight:600}
+  </style></head><body>
+    <div class="stage" tabindex="0">
+      <div class="hud">Controls: A / D to toggle doors</div>
+      <div class="hud power" id="power">Power: 100%</div>
+      <div class="msg" id="msg">Survive the night</div>
+      <div class="door left" id="doorL"></div>
+      <div class="door right" id="doorR"></div>
+      <div class="corridor">
+        <div class="anim" id="anim"></div>
+      </div>
+    </div>
+
+    <script>
+      const doorL = document.getElementById('doorL'), doorR = document.getElementById('doorR'), anim = document.getElementById('anim');
+      const powerEl = document.getElementById('power'), msg = document.getElementById('msg');
+      let leftClosed=false, rightClosed=false;
+      let power=100, alive=true;
+
+      function rand(a,b){return Math.floor(Math.random()*(b-a))+a}
+
+      function spawn(){
+        if(!alive) return;
+        anim.classList.remove('show');
+        const approachTimer = rand(2500,7000);
+        setTimeout(()=> {
+          anim.classList.add('show');
+          // if both doors open -> jumpscare
+          setTimeout(()=> {
+            if(!leftClosed && !rightClosed){
+              // jumpscare -> game over
+              alive=false;
+              msg.textContent='JUMPSCARED — You lost';
+              playFlash();
+            } else {
+              // retreat after a bit and spawn again
+              anim.classList.remove('show');
+              setTimeout(()=> spawn(), rand(1500,3500));
+            }
+          }, rand(900,1800));
+        }, approachTimer);
+      }
+
+      function playFlash(){
+        const el = document.createElement('div');
+        el.style.position='absolute'; el.style.inset='0'; el.style.background='radial-gradient(circle, rgba(255,0,0,0.6), rgba(0,0,0,0.6))';
+        el.style.zIndex='9999'; document.body.appendChild(el);
+        setTimeout(()=> el.remove(), 900);
+      }
+
+      function tickPower(){
+        if(!alive) return;
+        // doors consume power when closed
+        let usage = (leftClosed?0.6:0) + (rightClosed?0.6:0);
+        power = Math.max(0, power - usage);
+        powerEl.textContent = 'Power: ' + Math.max(0,Math.round(power)) + '%';
+        if(power <= 0){
+          // power out -> doors open automatically
+          leftClosed = rightClosed = false;
+          doorL.classList.remove('closed'); doorR.classList.remove('closed');
+          msg.textContent = 'Power out!';
+        }
+      }
+
+      document.addEventListener('keydown', (e)=>{
+        if(!alive) return;
+        if(e.key.toLowerCase() === 'a'){
+          leftClosed = !leftClosed;
+          doorL.classList.toggle('closed', leftClosed);
+        } else if(e.key.toLowerCase() === 'd'){
+          rightClosed = !rightClosed;
+          doorR.classList.toggle('closed', rightClosed);
+        } else if(e.key === 'r' && !alive){
+          // reset
+          leftClosed = rightClosed = false;
+          doorL.classList.remove('closed'); doorR.classList.remove('closed');
+          power = 100; alive=true; msg.textContent='Survive the night'; spawn();
+        }
+      });
+
+      // start
+      spawn();
+      setInterval(tickPower, 1000);
+    </script>
+  </body></html>`;
+}
+
+/* -----------------------
+   Game: Cameras - randomized noise feeds + anomaly
+   ----------------------- */
+function gameCams(){
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{margin:0;background:#040407;color:#cfeee0;font-family:Arial;display:flex;align-items:center;justify-content:center;height:100vh}
+    .wrap{width:820px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    canvas{background:#030305;border-radius:6px;display:block;width:100%;height:220px}
+    .info{grid-column:1 / -1;color:#9fb3a6;font-size:13px}
+  </style></head><body>
+    <div class="wrap">
+      <canvas id="c1" width="640" height="360"></canvas>
+      <canvas id="c2" width="640" height="360"></canvas>
+      <div class="info">Two camera feeds. Watch for anomalies (they flash bright). Click a canvas to trigger a test anomaly.</div>
+    </div>
+    <script>
+      function setupCanvas(id,seed){
+        const c = document.getElementById(id), ctx = c.getContext('2d');
+        let t=0, anomaly=false;
+        function draw(){
+          const w=c.width, h=c.height;
+          const img = ctx.createImageData(w,h);
+          for(let i=0;i<img.data.length;i+=4){
+            const x = (i/4) % w, y = Math.floor((i/4)/w);
+            const v = (Math.sin((x*0.02)+(t*0.05)+seed) + Math.cos((y*0.02)+(t*0.03)+seed*2))*25 + 40;
+            img.data[i]=img.data[i+1]=img.data[i+2]=Math.max(0,Math.min(255, v + (anomaly?120:0) + (Math.random()*20)));
+            img.data[i+3]=255;
+          }
+          ctx.putImageData(img,0,0);
+          t++;
+          if(anomaly && Math.random() < 0.02) anomaly=false;
+          requestAnimationFrame(draw);
+        }
+        c.addEventListener('click', ()=> anomaly=true);
+        draw();
+        // random anomalies
+        setInterval(()=>{ if(Math.random()<0.08) anomaly=true }, 1200);
+      }
+      setupCanvas('c1',0.3);
+      setupCanvas('c2',1.6);
+    </script>
+  </body></html>`;
+}
+
+/* -----------------------
+   Game: Jumpscare test
+   Controls: Space to skip
+   ----------------------- */
+function gameJumpscare(){
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{margin:0;background:#000;color:#fff;font-family:Arial;height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .box{width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .timer{font-size:60px;letter-spacing:4px}
+    .hint{position:fixed;bottom:18px;color:#9fb3a6}
+  </style></head><body>
+    <div class="box">
+      <div class="timer" id="t">3</div>
+      <div style="margin-top:12px;color:#9fb3a6">Press Space to skip</div>
+    </div>
+    <div class="hint">Get ready...</div>
+    <script>
+      let t=3; const el=document.getElementById('t');
+      let active=true;
+      const countdown = setInterval(()=>{ t--; if(t<=0){ clearInterval(countdown); trigger(); } el.textContent=t; },1000);
+      document.addEventListener('keydown',(e)=>{ if(e.code==='Space' && active){ clearInterval(countdown); el.textContent='Skipped'; active=false; }});
+      function trigger(){
+        active=false;
+        // full-screen scary flash + soundless effect
+        const s=document.createElement('div'); s.style.position='fixed'; s.style.inset=0; s.style.background='black'; s.style.display='flex'; s.style.alignItems='center'; s.style.justifyContent='center'; s.style.zIndex=9999;
+        const img = document.createElement('div'); img.style.width='100%'; img.style.height='100%'; img.style.background='radial-gradient(circle at 50% 40%, white, red 30%, black 60%)';
+        s.appendChild(img); document.body.appendChild(s);
+        setTimeout(()=>{ s.remove(); const m=document.createElement('div'); m.textContent='BOO!'; m.style.color='white'; m.style.fontSize='36px'; m.style.position='fixed'; m.style.left='50%'; m.style.top='50%'; m.style.transform='translate(-50%,-50%)'; document.body.appendChild(m); setTimeout(()=>m.remove(),1400); },800);
+      }
+    </script>
+  </body></html>`;
+}
+
+/* -----------------------
+   Game: Snake (canvas)
+   Controls: arrow keys, R to restart
+   ----------------------- */
+function gameSnake(){
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{margin:0;background:#041018;color:#d8f7ea;font-family:Arial;display:flex;align-items:center;justify-content:center;height:100vh}
+    canvas{background:#03141a;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.6)}
+    .info{position:fixed;top:14px;left:14px;color:#9fb3a6;font-size:13px}
+  </style></head><body>
+    <div class="info">Arrow keys to move • R to restart • Score: <span id="score">0</span></div>
+    <canvas id="c" width="480" height="360"></canvas>
+    <script>
+      const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+      const cols=24, rows=18, cellW = canvas.width/cols, cellH = canvas.height/rows;
+      let snake, dir, food, score, running;
+      function randCell(){ return {x: Math.floor(Math.random()*cols), y: Math.floor(Math.random()*rows)}; }
+      function start(){
+        snake=[{x:12,y:9}];
+        dir={x:1,y:0};
+        food=randCell();
+        score=0; running=true;
+        document.getElementById('score').textContent = score;
+        loop();
+      }
+      function loop(){
+        if(!running) return;
+        // move
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+        // wrap
+        head.x = (head.x + cols) % cols;
+        head.y = (head.y + rows) % rows;
+        // collision
+        if(snake.some(s=>s.x===head.x && s.y===head.y)){
+          running=false; draw(); return;
+        }
+        snake.unshift(head);
+        if(head.x===food.x && head.y===food.y){
+          score++; document.getElementById('score').textContent = score;
+          // place new food not on snake
+          do{ food = randCell(); } while(snake.some(s=>s.x===food.x && s.y===food.y));
+        } else {
+          snake.pop();
+        }
+        draw();
+        setTimeout(loop, Math.max(60, 180 - score*6));
+      }
+      function draw(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        // background grid
+        for(let x=0;x<cols;x++){
+          for(let y=0;y<rows;y++){
+            ctx.fillStyle = (x+y)%2? '#031a20':'#021316';
+            ctx.fillRect(x*cellW, y*cellH, cellW, cellH);
+          }
+        }
+        // food
+        ctx.fillStyle='#ff7a7a';
+        ctx.fillRect(food.x*cellW+4, food.y*cellH+4, cellW-8, cellH-8);
+        // snake
+        for(let i=0;i<snake.length;i++){
+          ctx.fillStyle = i===0 ? '#9ff3c8' : '#5bd0a1';
+          ctx.fillRect(snake[i].x*cellW+2, snake[i].y*cellH+2, cellW-4, cellH-4);
+        }
+        if(!running){
+          ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.fillStyle='white'; ctx.font='22px Arial'; ctx.textAlign='center';
+          ctx.fillText('Game Over — Press R to restart', canvas.width/2, canvas.height/2);
+        }
+      }
+
+      document.addEventListener('keydown', (e)=>{
+        if(e.key==='ArrowUp' && dir.y===0) dir={x:0,y:-1};
+        if(e.key==='ArrowDown' && dir.y===0) dir={x:0,y:1};
+        if(e.key==='ArrowLeft' && dir.x===0) dir={x:-1,y:0};
+        if(e.key==='ArrowRight' && dir.x===0) dir={x:1,y:0};
+        if(e.key.toLowerCase()==='r'){ start(); }
+      });
+
+      start();
+    </script>
+  </body></html>`;
+}
+
+/* -----------------------
+   Game: Racer (dodge cones)
+   Controls: left/right arrows, R to restart
+   ----------------------- */
+function gameRacer(){
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{margin:0;background:linear-gradient(#03111a,#06121a);color:#d8f7ea;font-family:Arial;display:flex;align-items:center;justify-content:center;height:100vh}
+    canvas{background:linear-gradient(#0b2630,#021018);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+    .info{position:fixed;top:10px;left:10px;color:#9fb3a6}
+  </style></head><body>
+    <div class="info">Left/Right to move • R to restart • Score: <span id="score">0</span></div>
+    <canvas id="g" width="420" height="560"></canvas>
+    <script>
+      const canvas=document.getElementById('g'), ctx=canvas.getContext('2d');
+      let px = canvas.width/2, pw=36, ph=56;
+      let cones = [], speed=2.2, spawnRate=1200, running=true, score=0, lastSpawn=0;
+      function reset(){ px = canvas.width/2; cones=[]; speed=2.2; spawnRate=1200; running=true; score=0; document.getElementById('score').textContent=score; lastSpawn=Date.now(); loop(); }
+      function spawnCone(){
+        const lane = Math.random()* (canvas.width-60) + 30;
+        cones.push({x:lane, y:-40, w:28, h:28});
+      }
+      function loop(){
+        if(!running) return;
+        const now=Date.now();
+        if(now - lastSpawn > spawnRate){ spawnCone(); lastSpawn = now; if(spawnRate>420) spawnRate *= 0.985; speed += 0.02; }
+        // update
+        for(let c of cones){ c.y += speed * 1.0; }
+        // remove off-screen and increase score
+        cones = cones.filter(c=>{ if(c.y > canvas.height+50){ score++; document.getElementById('score').textContent=score; return false } return true });
+        // collide?
+        for(let c of cones){
+          const dx = Math.abs(c.x - px);
+          const dy = Math.abs(c.y - (canvas.height - ph/2));
+          if(dx < (c.w/1.2 + pw/2) && dy < (c.h/1.2 + ph/2)){
+            running=false;
+          }
+        }
+        draw();
+        if(running) requestAnimationFrame(loop);
+        else {
+          ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.fillStyle='white'; ctx.font='20px Arial'; ctx.textAlign='center';
+          ctx.fillText('Crashed — Press R to restart', canvas.width/2, canvas.height/2);
+        }
+      }
+      function draw(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        // road
+        ctx.fillStyle='#0a2128'; ctx.fillRect(20,0,canvas.width-40,canvas.height);
+        // lane lines
+        ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=2;
+        for(let y=0;y<canvas.height;y+=40){ ctx.beginPath(); ctx.moveTo(canvas.width/2-6,y); ctx.lineTo(canvas.width/2-6,y+20); ctx.stroke(); ctx.beginPath(); ctx.moveTo(canvas.width/2+6,y); ctx.lineTo(canvas.width/2+6,y+20); ctx.stroke(); }
+        // cones
+        for(let c of cones){
+          ctx.fillStyle='#ffb86b'; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x - c.w/2, c.y + c.h); ctx.lineTo(c.x + c.w/2, c.y + c.h); ctx.closePath(); ctx.fill();
+        }
+        // player car (simple triangle)
+        ctx.fillStyle='#9ff3c8'; ctx.beginPath(); ctx.moveTo(px, canvas.height - ph); ctx.lineTo(px - pw/2, canvas.height); ctx.lineTo(px + pw/2, canvas.height); ctx.closePath(); ctx.fill();
+      }
+
+      document.addEventListener('keydown',(e)=>{
+        if(e.key === 'ArrowLeft'){ px = Math.max(40, px - 28); }
+        if(e.key === 'ArrowRight'){ px = Math.min(canvas.width-40, px + 28); }
+        if(e.key.toLowerCase()==='r'){ reset(); }
+      });
+
+      // touch support: simple left/right areas
+      canvas.addEventListener('click', (ev)=>{
+        const r = canvas.getBoundingClientRect();
+        const x = ev.clientX - r.left;
+        if(x < canvas.width/2) px = Math.max(40, px - 28); else px = Math.min(canvas.width-40, px + 28);
+      });
+
+      reset();
+    </script>
+  </body></html>`;
+}
+</script>
+</body>
+</html>
